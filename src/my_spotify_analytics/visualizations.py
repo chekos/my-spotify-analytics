@@ -10,6 +10,8 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from .listening_atlas import render_listening_atlas_page
+
 
 Json = dict[str, Any]
 
@@ -93,9 +95,9 @@ PAGES = [
     ),
     VizPage(
         "atlas",
-        "Guided Listening Atlas",
-        "Visual essay",
-        "A curated path through the archive, linking the nine exploratory pages into one story.",
+        "Listening Atlas: Five Artist Eras",
+        "Guided story + explorer",
+        "Five evidence-led eras connect artist turnover, concentration, capture rhythm, and source uncertainty.",
         11,
     ),
 ]
@@ -155,7 +157,7 @@ def visualization_cards() -> str:
     <section class="panel story-index">
       <div>
         <h2>Listening Atlas</h2>
-        <p class="panel-subtitle">Ten exploratory pages inspired by Datawrapper, The Pudding, and Nightingale-style personal data storytelling.</p>
+        <p class="panel-subtitle">Nine focused studies and one guided, exploratory atlas built from the canonical listening record.</p>
       </div>
       <div class="story-grid">{cards}</div>
     </section>
@@ -335,21 +337,11 @@ def common_css() -> str:
     .cover-bars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; align-items: end; height: 78px; }
     .cover-bars span { display: block; min-height: 8px; background: var(--c-ember); }
     .scatter { width: 100%; height: auto; border: 1px solid var(--c-dust); border-radius: 8px; background: rgba(247,245,241,0.72); }
-    .atlas-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    .atlas-card {
-      border: 1px solid var(--c-dust);
-      border-radius: 8px;
-      padding: 16px;
-      text-decoration: none;
-      background: rgba(247,245,241,0.96);
-    }
-    .atlas-card span { color: var(--c-ember); font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; }
-    .atlas-card strong { display: block; margin: 6px 0; font-family: var(--font-display); font-size: 21px; }
     footer { margin-top: 14px; border-radius: 8px; background: var(--c-ink); color: rgba(247,245,241,0.78); padding: 18px 22px; }
     footer a { color: var(--c-paper); }
     @media (max-width: 900px) {
       main { padding: 18px 14px; }
-      .page-hero, .grid, .grid.two, .metric-row, .atlas-list { grid-template-columns: 1fr; }
+      .page-hero, .grid, .grid.two, .metric-row { grid-template-columns: 1fr; }
       h1 { font-size: 36px; }
       .calendar-grid, .strip { grid-template-columns: repeat(31, minmax(5px, 1fr)); }
       .matrix { grid-template-columns: 56px repeat(12, minmax(16px, 1fr)); overflow-x: auto; }
@@ -472,12 +464,16 @@ def render_visualization_pages(
         "provenance": render_provenance,
         "year-covers": render_year_covers,
         "repetition-map": render_repetition_map,
-        "atlas": render_atlas,
     }
     paths = []
     for page in PAGES:
         path = site_dir / page.href
-        path.write_text(page_shell(page, renderers[page.slug](context)), encoding="utf-8")
+        page_html = (
+            render_listening_atlas_page(context)
+            if page.slug == "atlas"
+            else page_shell(page, renderers[page.slug](context))
+        )
+        path.write_text(page_html, encoding="utf-8")
         paths.append(path)
     return paths
 
@@ -941,38 +937,4 @@ def render_repetition_map(context: Json) -> str:
       <h2>Most Repeated Tracks</h2>
       {table(["Track", "Artist", "Plays", "Lifespan Days", "Max Day", "Night Share"], rows)}
     </section>
-    """
-
-
-def render_atlas(context: Json) -> str:
-    page_cards = "\n".join(
-        f"""
-        <a class="atlas-card" href="{escape(page.href)}">
-          <span>{escape(page.kicker)}</span>
-          <strong>{escape(page.title)}</strong>
-          <p>{escape(page.lead)}</p>
-        </a>
-        """
-        for page in PAGES
-        if page.slug != "atlas"
-    )
-    summary = context["summary"]
-    return f"""
-    <section class="metric-row">
-      {metric("Events", f"{summary['events']:,}", "canonical listening events")}
-      {metric("Tracks", f"{summary['tracks']:,}", "catalog records")}
-      {metric("Pages", len(PAGES) - 1, "deep dives plus this guide")}
-      {metric("Review mode", "Keep or cut", "each page maps to a GitHub issue")}
-    </section>
-    <section class="grid two">
-      <div class="panel">
-        <h2>The Arc</h2>
-        <p>Start with the archive shape, move into daily and hourly rhythm, follow artists and genres, then end with memory: streaks, comebacks, and repetition. Each page is intentionally separate so the final site can keep only what earns its space.</p>
-      </div>
-      <div class="panel">
-        <h2>How To Review</h2>
-        <p>Open each page, decide whether it tells a real story, then use the linked GitHub issue to keep, refine, or remove it. The implementation is static HTML generated from the canonical data, so pruning pages stays low-risk.</p>
-      </div>
-    </section>
-    <section class="atlas-list">{page_cards}</section>
     """
