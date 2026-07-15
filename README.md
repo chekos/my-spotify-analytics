@@ -15,6 +15,16 @@ committing them to `main`.
 metadata. This repo owns presentation, visualizations, the local SQLite build,
 and the GitHub Pages artifact.
 
+## Listening Atlas
+
+`site/atlas.html` is the primary editorial artifact: a guided story and
+interactive explorer organized around five evidence-led artist eras. It uses
+artist share and turnover for the narrative, while treating monthly event
+volume as capture context because the canonical record changes from account
+export to API-only coverage during 2023. The methodology, chart contract,
+uncertainty, and privacy review live in
+[`docs/listening-atlas.md`](docs/listening-atlas.md).
+
 ## Local Build
 
 From the grouped workspace layout:
@@ -27,7 +37,13 @@ uv run --python 3.12 python -m unittest discover -s tests -p 'test_*.py'
 The default data directory is `../my-spotify-data/data`. Override it with:
 
 ```shell
-python3 scripts/build_site.py --data-dir /path/to/my-spotify-data/data
+uv run --python 3.12 python scripts/build_site.py --data-dir /path/to/my-spotify-data/data
+```
+
+Preview the generated site locally:
+
+```shell
+uv run --python 3.12 python -m http.server 8765 --directory site
 ```
 
 ## Publish
@@ -40,3 +56,7 @@ The workflow is scheduled and can also be dispatched manually after a canonical
 data rebuild. The live site is:
 
 https://chekos.github.io/my-spotify-analytics/
+
+A push to `main` also runs the Pages workflow and deploys the generated site.
+Review-only work that does not have publication approval must therefore stop at
+a pull request.
